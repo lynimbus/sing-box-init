@@ -15,3 +15,9 @@ The new [IKEv2 Client](https://sing-box.sagernet.org/configuration/endpoint/ikev
 The [MASQUE Client](https://sing-box.sagernet.org/configuration/endpoint/masque-client/) now supports static tunnel addresses and new protocol options for compatibility with more servers.
 
 > 发布页: https://github.com/SagerNet/sing-box/releases/tag/v1.15.0-beta.1
+
+## 模块变更
+
+- AGENTS.md
+- src/vowifi.go
+- src/watchdog.go
