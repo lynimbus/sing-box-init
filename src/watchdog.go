@@ -252,6 +252,7 @@ type watchdog struct {
 	nextPreflight    time.Time
 	unblocked        bool
 	testPanicAt      time.Time
+	vowifi           vowifiFixer
 	lockFd           int
 	lastState        string
 	lastStateWrite   time.Time
@@ -465,6 +466,9 @@ func (w *watchdog) tick(exited bool) {
 	if next, ok := transition(w.state, ev, w.restartAfterStop); ok {
 		w.gotoState(next)
 		return
+	}
+	if w.state == stStarting || w.state == stRunning {
+		w.vowifi.apply(w.a)
 	}
 	w.updateDesc()
 }

@@ -16,6 +16,7 @@ KernelSU(兼容 Magisk) 模块：让 sing-box 像 systemd 服务一样持久运�
   - `watchdog.go` — 状态机与主循环；`transition` / `deriveEvent` / `stopEscalation` / `reloadDue` / `tickIntervalFor` / `descFromMemory` 都是纯函数或无 IO 函数（可单测）
   - `proc.go` — 子进程句柄、进程归属的严格判定
   - `fs.go` — 文件工具、配置指纹
+  - `vowifi.go` — 高通 r_rmnet_data1 VoWiFi 修复：sysctl / PREROUTING mark / IPA offload 关闭（周期幂等重放，`SING_BOX_VOWIFI=0/1` 可覆盖启用判断）
   - `watchdog_test.go` — 纯函数单测（`go test`）
 - `test_local.sh` — 本机端到端：stub 内核 + 全生命周期 + 故障注入（CI 里也跑这个）
 - `test_device.sh` — 真机故障注入矩阵（adb 驱动，见下）
