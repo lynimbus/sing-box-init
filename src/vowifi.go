@@ -19,7 +19,8 @@ import (
 //   - mangle PREROUTING：给 r_rmnet_data+ 的 UDP 500/4500 打 input mark，
 //     让它们命中 auto_redirect 的 `fwmark 0x400000/0x600000 lookup 2022` 进 tun0；
 //   - raw PREROUTING DROP + AF_PACKET 回包注入（vowifi_reply.go）；
-//   - 关闭高通 IPA 硬件卸载（stop ipacm + tether_offload_disabled=1）。
+//   - 关闭高通 IPA 硬件卸载（stop ipacm + tether_offload_disabled=1）；
+//   - KEEP 模式下根据当前 XFRM SA 发送周期 NAT-T 保活，避免代理 UDP NAT 空闲超时。
 //
 // KEEP 模式（默认，SING_BOX_VOWIFI_KEEP=0 可退回旧模式）与厂商 rmnet_wlan
 // 共存：用 genl SET_DEV 把 WLAN 转发目标切到 tun0，IKE 上下行都由
@@ -42,16 +43,18 @@ const (
 )
 
 type vowifiFixer struct {
-	lastApply    time.Time
-	lastRmnet    time.Time
-	lastOffload  time.Time
-	lastWarn     string
-	rmnetOff     bool
-	offloadOK    bool
-	rulesSynced  bool
-	replyStarted bool
-	tunHooked    bool
-	keepMode     bool
+	lastApply     time.Time
+	lastRmnet     time.Time
+	lastOffload   time.Time
+	lastKeepalive time.Time
+	lastWarn      string
+	keepaliveDesc string
+	rmnetOff      bool
+	offloadOK     bool
+	rulesSynced   bool
+	replyStarted  bool
+	tunHooked     bool
+	keepMode      bool
 }
 
 // vowifiEnabled 默认只在 Android root 下启用；本地 test_local.sh 没有 /system/bin/iptables，
@@ -87,6 +90,8 @@ func (f *vowifiFixer) apply(a *app) {
 		f.keepMode = keep
 		f.rulesSynced = false
 		f.replyStarted = false
+		f.lastKeepalive = time.Time{}
+		f.keepaliveDesc = ""
 		if keep {
 			a.log("INFO", "VoWiFi: KEEP 模式：保留 rmnet_wlan，IKE/ESP 数据面经 sing-box 代理")
 		}
@@ -127,6 +132,7 @@ func (f *vowifiFixer) apply(a *app) {
 		f.lastOffload = now
 	}
 	if f.keepMode {
+		f.ensureVowifiKeepalive(a, now)
 		// KEEP 模式下回包由 rmnet_wlan 的 rx_handler 转回基带（IKE），ESP 则交给
 		// 内核 XFRM 解密；AF_PACKET 注入只会造成 IKE/ESP 重复投递，不启动。
 		return
